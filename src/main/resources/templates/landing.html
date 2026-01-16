@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-TW" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歡迎 - FreeMenu</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .landing-container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .logo p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .recommendations {
+            margin-top: 30px;
+        }
+
+        .recommendation-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .recommendation-item:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .recommendation-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .recommendation-item h3 {
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 1.2em;
+        }
+
+        .recommendation-item p {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .skip-button {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .skip-button a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 12px 30px;
+            border: 2px solid #667eea;
+            border-radius: 25px;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .skip-button a:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            color: #666;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="landing-container" id="landingContainer">
+        <div class="logo">
+            <h1>🍽️ FreeMenu</h1>
+            <p>歡迎使用免費 QR 菜單</p>
+        </div>
+
+        <div class="recommendations" id="recommendations" th:if="${recommendations != null and !recommendations.empty}">
+            <h2 style="margin-bottom: 20px; color: #333; text-align: center;">為您推薦</h2>
+            <div th:each="ad : ${recommendations}" class="recommendation-item" 
+                 th:onclick="'trackClick(' + ${ad.id} + ', \'' + ${ad.targetUrl} + '\')'">
+                <img th:src="${ad.imageUrl}" th:alt="${ad.title}" onerror="this.src='https://via.placeholder.com/400x150?text=推薦'">
+                <h3 th:text="${ad.title}">推薦標題</h3>
+                <p th:text="${ad.description}">推薦描述</p>
+            </div>
+        </div>
+
+        <div class="skip-button">
+            <a th:href="@{/menu/{slug}(slug=${restaurantSlug})}" id="skipLink">跳過，查看菜單 →</a>
+        </div>
+    </div>
+
+    <script>
+        const restaurantSlug = '[[${restaurantSlug}]]';
+        const displayTime = 800; // 0.8秒
+
+        // 檢查是否首次訪問
+        const isFirstVisit = !localStorage.getItem('visited_' + restaurantSlug);
+
+        if (isFirstVisit) {
+            // 首次訪問，顯示推薦頁面
+            setTimeout(() => {
+                // 記錄已訪問
+                localStorage.setItem('visited_' + restaurantSlug, 'true');
+                
+                // 記錄推薦曝光
+                const recommendations = [[${recommendations}]];
+                if (recommendations) {
+                    recommendations.forEach(ad => {
+                        if (ad && ad.id) {
+                            fetch('/api/menu/recommendations/' + ad.id + '/impression', {
+                                method: 'POST'
+                            }).catch(err => console.error('Failed to track impression', err));
+                        }
+                    });
+                }
+            }, displayTime);
+        } else {
+            // 非首次訪問，直接跳轉
+            window.location.href = '/menu/' + restaurantSlug;
+        }
+
+        function trackClick(adId, targetUrl) {
+            // 記錄點擊
+            fetch('/api/menu/recommendations/' + adId + '/click', {
+                method: 'POST'
+            }).catch(err => console.error('Failed to track click', err));
+
+            // 跳轉到目標 URL
+            window.open(targetUrl, '_blank');
+        }
+    </script>
+</body>
+</html>

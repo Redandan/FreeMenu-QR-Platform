@@ -1,0 +1,74 @@
+spring:
+  application:
+    name: freemenu-qr-platform
+  
+  # 數據庫配置
+  datasource:
+    url: jdbc:h2:mem:freemenu
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+    # 生產環境使用 MySQL
+    # url: jdbc:mysql://localhost:3306/freemenu?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Taipei
+    # driver-class-name: com.mysql.cj.jdbc.Driver
+    # username: root
+    # password: yourpassword
+  
+  # JPA 配置
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+    # 生產環境使用 MySQL
+    # properties:
+    #   hibernate:
+    #     dialect: org.hibernate.dialect.MySQL8Dialect
+  
+  # H2 Console (開發用)
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  
+  # 文件上傳配置
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 2MB
+      max-request-size: 5MB
+
+# 應用配置
+app:
+  # 基礎 URL
+  base-url: http://localhost:8080
+  # QR Code 路徑前綴
+  qr-path-prefix: /menu
+  # 圖片上傳路徑
+  upload-path: ./uploads
+  # 菜品數量上限
+  max-menu-items: 100
+  # 首次掃碼入口頁顯示時間（毫秒，供前端使用）
+  landing-page-display-time: 800
+  # JWT 配置
+  jwt:
+    secret: freemenu-secret-key-change-in-production
+    expiration: 86400000 # 24小時
+
+# Swagger 配置
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+# 日誌配置
+logging:
+  level:
+    com.freemenu: DEBUG
+    org.springframework.web: INFO
+    org.hibernate: INFO
